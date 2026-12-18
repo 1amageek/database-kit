@@ -179,3 +179,13 @@ N03 exposes Selection.select(fields:) for source adapters that already expanded
 their typed Field parameter pack into FieldIdentity values. It uses the same
 model-owned identity checks and canonical projection construction, avoiding
 cross-module pack forwarding on the fixed Embedded compiler.
+
+## Exact selection
+
+Repeated predicates intersect. Closed integral intervals keep each lower and
+upper bound paired. Missing search bounds are unrestricted. A spatial radius
+compares an unrounded great-circle distance in meters. Predicate construction
+retains FieldIdentity. Selection lowers these comparisons to pure expressions
+with typed operands, using ordinary function expressions for wire traversal.
+Validate operands before use. Model comparisons retain their null semantics.
+Projection factories and database connections stay outside this package.

@@ -39,6 +39,22 @@ enum PredicateExpression {
             }
             let column = Expression.column(ColumnRef(comparison.field.name))
             switch comparison.op {
+            case .overlaps, .withinDistance:
+                guard case .array(let operands) = comparison.value, operands.count == 2 else {
+                    throw SelectionConstructionError.invalidCollectionOperand
+                }
+                guard let schema = try Model.fieldSchemas.first(where: { $0.name == comparison.field.name }),
+                      comparison.op == .overlaps ? schema.type == .object : (schema.type == .geographicPoint && !schema.isArray)
+                else { throw SelectionConstructionError.invalidFieldIdentity(comparison.field) }
+                let first = try literal(operands[0])
+                let last = try literal(operands[1])
+                if comparison.op == .overlaps {
+                    return .function(FunctionCall(name: "interval_overlaps", arguments: [column, first, last]))
+                }
+                guard case .geographicPoint = operands[0], case .float64(let radius) = operands[1],
+                      radius.isFinite, radius >= 0 else { throw SelectionConstructionError.invalidDistance }
+                let distance = Expression.function(FunctionCall(name: "great_circle_meters", arguments: [column, first]))
+                return .lessThanOrEqual(distance, last)
             case .isNil: return .isNull(column)
             case .isNotNil: return .isNotNull(column)
             case .contains, .hasPrefix, .hasSuffix:

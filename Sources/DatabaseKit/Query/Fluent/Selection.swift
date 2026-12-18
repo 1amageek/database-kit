@@ -35,6 +35,17 @@ public struct Selection<Model: Persistable>: Sendable {
         return Self(definition: definition.orderBy(.column(ColumnRef(field.name)), direction))
     }
 
+    public func orderBy(_ distance: DistanceExpression<Model>, _ direction: SortDirection = .ascending) throws -> Self {
+        try validate(distance.field)
+        guard try Model.fieldSchemas.contains(where: {
+            $0.name == distance.field.name && $0.type == .geographicPoint && !$0.isArray
+        }) else { throw SelectionConstructionError.invalidFieldIdentity(distance.field) }
+        let key = SortKey(distance.expression, direction: direction, nulls: .last)
+        let query = definition.replacing(orderBy: (definition.orderBy ?? []) + [key])
+        try QueryStructuralValidator.validate(query)
+        return Self(definition: query)
+    }
+
     public func limit(_ count: UInt64) -> Self {
         Self(definition: definition.limit(count))
     }

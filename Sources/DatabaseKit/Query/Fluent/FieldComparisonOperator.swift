@@ -13,4 +13,6 @@ public enum FieldComparisonOperator: String, Sendable, Hashable {
     case notIn = "notIn"
     case isNil = "isNil"
     case isNotNil = "isNotNil"
+    case overlaps
+    case withinDistance
 }

@@ -230,3 +230,7 @@ persistence cases; these design obligations are not passing test evidence.
 
 Changing model query metadata propagates to Schema admission, macro generation,
 Query adapters, Wire SchemaManifest and Framework catalog/model conversion.
+
+Projection decoders distinguish an absent column from a present NULL. Only
+an optional output accepts NULL. Arrays decode every value in order using the
+declared element decoder. A malformed member fails the whole projection.

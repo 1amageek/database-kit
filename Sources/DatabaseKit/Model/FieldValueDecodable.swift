@@ -354,3 +354,28 @@ extension RDFTerm: FieldValueDecodable {
         return scalar
     }
 }
+
+extension Optional: FieldValueDecodable where Wrapped: FieldValueDecodable {
+    public static func decodeFieldValue(
+        _ value: FieldValue, field: String
+    ) throws(PersistableDecodingError) -> Self {
+        if value.isNull { return nil }
+        return try Wrapped.decodeFieldValue(value, field: field)
+    }
+}
+
+extension Array: FieldValueDecodable where Element: FieldValueDecodable {
+    public static func decodeFieldValue(
+        _ value: FieldValue, field: String
+    ) throws(PersistableDecodingError) -> Self {
+        guard case .array(let members) = value else {
+            throw .invalidValue(field: field, expected: "an array")
+        }
+        var output = Self()
+        output.reserveCapacity(members.count)
+        for member in members {
+            output.append(try Element.decodeFieldValue(member, field: field))
+        }
+        return output
+    }
+}
