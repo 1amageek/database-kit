@@ -553,6 +553,24 @@ struct CanonicalDatabaseWireTests {
         }
     }
 
+    @Test("Long wire strings preserve code units at slice and resource boundaries")
+    func boundedLongText() throws {
+        let text = String(repeating: "a\0東京e\u{301}🌊", count: 4096)
+        var bytes = Array(text.utf8)
+        var reader = DatabaseWireReader(lengthPrefixed(bytes) + lengthPrefixed([65]))
+        let value = try reader.readString(maximumUTF8Bytes: bytes.count)
+        #expect(value.utf8.elementsEqual(bytes))
+        #expect(try reader.readString() == "A")
+        try reader.ensureFullyRead()
+        var limited = DatabaseWireReader(lengthPrefixed(bytes))
+        #expect(throws: DatabaseWireError.stringTooLarge(actual: bytes.count, maximum: bytes.count - 1)) {
+            _ = try limited.readString(maximumUTF8Bytes: bytes.count - 1)
+        }
+        bytes[bytes.count - 1] = 0xFF
+        var malformed = DatabaseWireReader(lengthPrefixed(bytes))
+        #expect(throws: DatabaseWireError.invalidUTF8) { _ = try malformed.readString() }
+    }
+
     @Test("wire strings decode every canonical UTF-8 width")
     func wireStringsDecodeCanonicalUTF8() throws {
         let encodedStrings: [([UInt8], String)] = [

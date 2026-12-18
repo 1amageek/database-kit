@@ -91,7 +91,7 @@ enum QueryJSONBWireCodec {
                 let index = frames.count - 1
                 frames[index].previousKey = bytes
                 if materialize {
-                    guard let key = DatabaseWireTextDecoder.decode(bytes) else { throw .invalidUTF8 }
+                    let key = DatabaseWireTextDecoder.string(validated: bytes)
                     frames[index].pendingKey = key
                 }
             }
@@ -108,7 +108,7 @@ enum QueryJSONBWireCodec {
                 let bytes = try reader.validateQueryStringBytes()
                 try validateString(bytes)
                 if materialize {
-                    guard let value = DatabaseWireTextDecoder.decode(bytes) else { throw .invalidUTF8 }
+                    let value = DatabaseWireTextDecoder.string(validated: bytes)
                     completed = try append(.string(value), to: &builder)
                 }
             case 3:

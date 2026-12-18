@@ -12,6 +12,29 @@ struct DatabaseWireBoundaryTests {
         )
     )
 
+    @Test("Prepared responses retain no request identity and enforce complete frame bounds")
+    func preparedSuccessDelivery() throws {
+        let encoder = DatabaseWireEncoder()
+        let operation = DatabaseOperationCatalog.queryExecute
+        let response = try makeTestBooleanResponse(true)
+        let prepared = try encoder.prepareResponse(operation, response: response)
+        let first = try encoder.encodeResponseAndPayload(operation, requestID: 0, response: response)
+        #expect(prepared.byteCount == first.payload.count)
+        for id in [UInt64.min, 17, UInt64.max] {
+            let frame = try prepared.frame(requestID: id)
+            let direct = try encoder.encodeResponse(operation, requestID: id, response: response)
+            #expect(frame == direct)
+        }
+        let limits = try DatabaseWireLimits(
+            maximumFrameBytes: first.frame.count - 1, maximumStringBytes: 1024,
+            maximumByteStringBytes: 1024, maximumCollectionCount: 1024,
+            maximumNestingDepth: 64, maximumObjectCount: 1024
+        )
+        #expect(throws: DatabaseWireError.self) {
+            _ = try DatabaseWireEncoder(limits: limits).prepareResponse(operation, response: response)
+        }
+    }
+
     @Test("encoder and decoder preserve the selected closed operation")
     func requestRoundTrip() throws {
         let encoder = DatabaseWireEncoder()

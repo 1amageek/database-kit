@@ -290,10 +290,7 @@ public struct DatabaseWireReader: Sendable {
         let encoded = try readValidatedUTF8Bytes(
             maximumUTF8Bytes: maximumUTF8Bytes
         )
-        guard let value = DatabaseWireTextDecoder.decode(encoded) else {
-            throw DatabaseWireError.invalidUTF8
-        }
-        return value
+        return DatabaseWireTextDecoder.string(validated: encoded)
     }
 
     mutating func readValidatedUTF8Bytes(
@@ -471,8 +468,7 @@ public struct DatabaseWireReader: Sendable {
 
     mutating func readQueryString() throws(DatabaseWireError) -> String {
         let encoded = try validateQueryStringBytes()
-        guard let value = DatabaseWireTextDecoder.decode(encoded) else { throw .invalidUTF8 }
-        return value
+        return DatabaseWireTextDecoder.string(validated: encoded)
     }
 
     mutating func validateQueryStringBytes() throws(DatabaseWireError) -> ByteString {

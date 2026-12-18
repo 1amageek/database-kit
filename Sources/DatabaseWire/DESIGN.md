@@ -1218,3 +1218,17 @@ and RDF/row footers as materialized response encoding. RDFQuadWriter enforces it
 exact declared quad count; no callback, span or source pointer escapes. Boolean
 and graph provenance/consistency come from the producing read snapshot rather
 than an invented shared SQL transaction read point.
+
+### Text and reusable success bodies
+
+After length, UTF-8 and materialization admission, construct text from the
+validated slice in one bulk operation. Preserve original code units, including
+NUL, combining sequences and four-byte scalars. Reject malformed input before
+construction. The synchronous borrow ends with construction.
+
+A prepared success owns a single immutable canonical body, its operation and
+its encoding limits. Only the closed operation encoder can prepare it. Admit
+the complete frame size before retention. Each delivery writes a fresh envelope
+with the caller's request ID. No request, transport, cache policy or mutable
+writer is retained. Both protocol graphs require byte parity with fresh
+encoding and rejection under an insufficient frame limit.
